@@ -28,7 +28,7 @@ export const EffectsLayer: React.FC<{ effects: Effect[] }> = ({ effects }) => {
                     // We toggle between two noise positions to emulate movement without heavy calculation
                     const noiseOffset = frame % 2 === 0 ? 0 : 100;
                     return (
-                        <div key={effect.id} style={{ position: 'absolute', inset: 0, opacity: effect.intensity * 0.5, mixBlendMode: 'overlay' }}>
+                        <div key={effect.id} style={{ position: 'absolute', inset: 0, opacity: effect.intensity * 0.15, mixBlendMode: 'normal', pointerEvents: 'none' }}>
                             <svg width='100%' height='100%'>
                                 <filter id='noiseFilter'>
                                     <feTurbulence

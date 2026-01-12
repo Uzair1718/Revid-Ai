@@ -1,15 +1,22 @@
 "use client";
 import React, { useRef, useState, useEffect } from 'react';
-import { Player } from '@remotion/player';
+import { Player, PlayerRef } from '@remotion/player';
 import { useStore } from '../../store/useStore';
 import { MainVideo } from '../../remotion/MainVideo';
 import { Move, CornerDownRight } from 'lucide-react';
 
 export default function InteractiveCanvas() {
-    const { timeline, activeVisualObjectId, updateVisualObject, setActiveVisualObject } = useStore();
+    const { timeline, activeVisualObjectId, updateVisualObject, setActiveVisualObject, setPlayerRef } = useStore();
     const activeObject = timeline.visualObjects?.find(o => o.id === activeVisualObjectId);
     const containerRef = useRef<HTMLDivElement>(null);
+    const playerRef = useRef<PlayerRef>(null);
     const [containerRect, setContainerRect] = useState<DOMRect | null>(null);
+
+    useEffect(() => {
+        if (playerRef.current) {
+            setPlayerRef(playerRef);
+        }
+    }, [setPlayerRef]);
 
     // Calculate the actual size of the video within the container (preserving aspect ratio)
     useEffect(() => {
@@ -132,6 +139,7 @@ export default function InteractiveCanvas() {
             />
 
             {/* 2. Interactive Overlay */}
+            {/* 2. Interactive Overlay (AE Style Gizmos) */}
             {activeObject && (
                 <div
                     style={{
@@ -140,25 +148,39 @@ export default function InteractiveCanvas() {
                         top: videoRect.top + (activeObject.y / 100) * videoRect.height,
                         width: (activeObject.width / 100) * videoRect.width,
                         height: (activeObject.height / 100) * videoRect.height,
-                        transform: `translate(0, 0) rotate(${activeObject.rotation}deg)`, // Translation handled by left/top
-                        // We use a transparent border to catch events but not obscure
-                        border: '2px solid var(--accent-primary)',
+                        transform: `translate(0, 0) rotate(${activeObject.rotation}deg)`,
+                        border: '1px solid var(--accent-primary)',
                         pointerEvents: 'auto',
-                        boxShadow: '0 0 10px rgba(0, 240, 255, 0.4)'
+                        boxShadow: '0 0 0 1px rgba(59, 130, 246, 0.5)' // Double border effect
                     }}
                     onMouseDown={handleDragStart}
                     className="group"
                 >
-                    {/* Drag Handle (Center) */}
-                    <div className="absolute inset-0 cursor-move opacity-0 hover:opacity-100 flex items-center justify-center">
-                        <Move size={16} className="text-white drop-shadow-md" />
+                    {/* Drag Surface */}
+                    <div className="absolute inset-0 cursor-move" />
+
+                    {/* Rotation Handle (Stick + Circle) */}
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                        <div className="w-2.5 h-2.5 bg-white border border-blue-600 rounded-full cursor-grab hover:bg-blue-100" />
+                        <div className="w-px h-3.5 bg-blue-600" />
                     </div>
 
-                    {/* Resize Handle (Bottom Right) */}
-                    <div
-                        className="absolute -bottom-2 -right-2 w-4 h-4 bg-white border border-blue-500 rounded-full cursor-se-resize flex items-center justify-center hover:scale-125 transition-transform"
-                        onMouseDown={(e) => handleResizeStart(e, 'br')}
-                    >
+                    {/* Corner Handles (Squares) */}
+                    {['tl', 'tr', 'bl', 'br'].map(corner => (
+                        <div
+                            key={corner}
+                            className={`absolute w-2.5 h-2.5 bg-white border border-blue-600 z-50 hover:bg-blue-100 ${corner === 'tl' ? '-top-1.5 -left-1.5 cursor-nw-resize' :
+                                corner === 'tr' ? '-top-1.5 -right-1.5 cursor-ne-resize' :
+                                    corner === 'bl' ? '-bottom-1.5 -left-1.5 cursor-sw-resize' :
+                                        '-bottom-1.5 -right-1.5 cursor-se-resize'
+                                }`}
+                            onMouseDown={(e) => handleResizeStart(e, corner)}
+                        />
+                    ))}
+
+                    {/* Center Point */}
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 border border-blue-600 rounded-full opacity-50 flex items-center justify-center">
+                        <div className="w-1 h-1 bg-blue-600 rounded-full" />
                     </div>
                 </div>
             )}

@@ -38,34 +38,56 @@ export interface AudioSegment {
     fadeOutFrames?: number;
 }
 
-export type AnimationType = 'none' | 'fade' | 'slide' | 'scale' | 'rotate' | 'bounce' | 'shake' | 'pulse';
-export type EasingType = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'elastic';
+export type AnimationType = 'none' | 'fade' | 'slide' | 'scale' | 'rotate' | 'bounce' | 'shake' | 'pulse' | 'typewriter';
+export type EasingType = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'elastic' | 'bounce';
+
+export interface Keyframe {
+    frame: number; // Relative to object start
+    value: number;
+    easing: EasingType;
+}
 
 export interface Animation {
-    type: AnimationType;
-    duration: number; // in frames used for the transition
-    delay: number; // in frames
-    easing: EasingType;
-    direction?: 'in' | 'out'; // For entering or exiting
-    params?: Record<string, any>; // generic params like { x: 100 } for slide
+    type: AnimationType; // PRESET type
+    duration: number; // in frames
+    delay?: number;
+    easing?: EasingType;
 }
 
 export interface VisualObject {
     id: string;
-    type: 'shape' | 'emoji' | 'image';
-    file: string; // path to svg/png
-    x: number; // percentage 0-100
-    y: number; // percentage 0-100
-    width: number; // percentage
-    height: number; // percentage
+    type: 'image' | 'video' | 'text' | 'shape' | 'emoji';
+    file: string; // URL or content
+    x: number; // %
+    y: number; // %
+    width: number; // %
+    height: number; // %
     rotation: number; // degrees
     opacity: number; // 0-1
+
+    // Timing
     startFrame: number;
     durationFrames: number;
-    // New Animation Fields
+
+    // Animations (Presets)
     enterAnimation?: Animation;
     exitAnimation?: Animation;
     loopAnimation?: Animation;
+
+    // Keyframes (Pro)
+    keyframes?: Record<string, Keyframe[]>; // e.g. { "x": [...], "opacity": [...] }
+
+    // Text Properties (Only for type='text')
+    text?: string;
+    fontFamily?: string;
+    fontWeight?: number;
+    fontSize?: number; // relative scale
+    letterSpacing?: number; // px
+    lineHeight?: number; // relative
+    color?: string;
+    textAlign?: 'left' | 'center' | 'right';
+    textOutline?: { width: number, color: string };
+    textShadow?: { color: string, blur: number, x: number, y: number };
 }
 
 export type EffectType = 'grain' | 'vignette' | 'chromatic-aberration' | 'blur';

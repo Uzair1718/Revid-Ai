@@ -1,3 +1,4 @@
+import React from 'react';
 import { create } from 'zustand';
 import { TimelineJSON, Word, AudioSegment, VisualObject } from '../types/timeline';
 import { v4 as uuidv4 } from 'uuid';
@@ -32,6 +33,8 @@ interface Store {
 
     activeVisualObjectId: string | null;
     setActiveVisualObject: (id: string | null) => void;
+    playerRef: React.RefObject<any> | null;
+    setPlayerRef: (ref: React.RefObject<any>) => void;
 
     updateTypewriter: (settings: Partial<TimelineJSON['typewriter']>) => void;
     setDimensions: (width: number, height: number) => void;
@@ -43,6 +46,10 @@ interface Store {
     addVisualObject: (object: VisualObject) => void;
     updateVisualObject: (id: string, updates: Partial<VisualObject>) => void;
     removeVisualObject: (id: string) => void;
+
+    // Keyframes
+    addKeyframe: (objectId: string, property: string, frame: number, value: number) => void;
+    removeKeyframe: (objectId: string, property: string, frame: number) => void;
 
     updateGlobalEffect: (type: string, updates: Partial<any>) => void;
 }
@@ -95,6 +102,9 @@ export const useStore = create<Store>((set) => ({
 
     activeVisualObjectId: null,
     setActiveVisualObject: (id) => set({ activeVisualObjectId: id, activeSceneId: id ? null : undefined }),
+
+    playerRef: null,
+    setPlayerRef: (ref) => set({ playerRef: ref }),
 
     setTimeline: (timeline) => set({ timeline }),
     setDuration: (duration) => set((state) => ({ timeline: { ...state.timeline, durationFrames: duration } })),
@@ -178,6 +188,59 @@ export const useStore = create<Store>((set) => ({
             visualObjects: (state.timeline.visualObjects || []).filter(o => o.id !== id)
         }
     })),
+
+    addKeyframe: (objectId: string, property: string, frame: number, value: number) => set((state) => {
+        const objects = [...(state.timeline.visualObjects || [])];
+        const index = objects.findIndex(o => o.id === objectId);
+        if (index === -1) return state;
+
+        const obj = { ...objects[index] };
+        obj.keyframes = { ...(obj.keyframes || {}) };
+
+        const currentFrames = obj.keyframes[property] ? [...obj.keyframes[property]] : [];
+
+        // Remove existing keyframe at same frame if exists
+        const existingIndex = currentFrames.findIndex(k => k.frame === frame);
+        if (existingIndex !== -1) {
+            currentFrames[existingIndex] = { frame, value, easing: 'linear' };
+        } else {
+            currentFrames.push({ frame, value, easing: 'linear' });
+        }
+
+        // Sort by frame
+        currentFrames.sort((a, b) => a.frame - b.frame);
+
+        obj.keyframes[property] = currentFrames;
+        objects[index] = obj;
+
+        return {
+            timeline: {
+                ...state.timeline,
+                visualObjects: objects
+            }
+        };
+    }),
+
+    removeKeyframe: (objectId: string, property: string, frame: number) => set((state) => {
+        const objects = [...(state.timeline.visualObjects || [])];
+        const index = objects.findIndex(o => o.id === objectId);
+        if (index === -1) return state;
+
+        const obj = { ...objects[index] };
+        if (!obj.keyframes || !obj.keyframes[property]) return state;
+
+        obj.keyframes = { ...obj.keyframes };
+        obj.keyframes[property] = obj.keyframes[property].filter(k => k.frame !== frame);
+
+        objects[index] = obj;
+
+        return {
+            timeline: {
+                ...state.timeline,
+                visualObjects: objects
+            }
+        };
+    }),
 
     updateGlobalEffect: (type: string, updates: Partial<any>) => set((state) => ({
         timeline: {

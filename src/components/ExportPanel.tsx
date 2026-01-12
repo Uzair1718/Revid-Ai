@@ -2,56 +2,63 @@
 import React, { useState } from 'react';
 import { Download, Check, AlertCircle, Loader } from 'lucide-react';
 import { useStore } from '../store/useStore';
+import { CanvasRecorder } from '../lib/recorder';
 
 export default function ExportPanel() {
-    const { timeline } = useStore();
+    const { timeline, playerRef } = useStore();
     const [isRendering, setIsRendering] = useState(false);
     const [progress, setProgress] = useState(0);
     const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
     const [items, setItems] = useState<{ id: string, label: string, status: 'pending' | 'processing' | 'done', type: 'mp4' | 'srt' | 'json' | 'audio' }[]>([
-        { id: 'mp4', label: 'Video (MP4)', status: 'pending', type: 'mp4' },
-        { id: 'srt', label: 'Subtitles (.srt)', status: 'pending', type: 'srt' },
-        { id: 'json', label: 'Timeline Data (.json)', status: 'pending', type: 'json' },
-        { id: 'audio', label: 'Audio Stems (.wav)', status: 'pending', type: 'audio' }
+        { id: 'mp4', label: 'Screen Record (WebM)', status: 'pending', type: 'mp4' },
+        { id: 'json', label: 'Timeline Data (.json)', status: 'pending', type: 'json' }
     ]);
 
     const handleExport = async () => {
-        setIsRendering(true);
-        setDownloadUrl(null);
-        setProgress(0);
+        if (!playerRef?.current) {
+            alert("Player not ready. Please try again.");
+            return;
+        }
+
+        const recorder = new CanvasRecorder();
 
         try {
-            // Start simulated progress (since API doesn't stream progress yet)
-            const progressInterval = setInterval(() => {
-                setProgress(prev => {
-                    if (prev >= 90) return prev;
-                    return prev + 5;
-                });
-            }, 1000);
+            alert("Please select the current tab ('This Tab') and share audio when prompted.");
+            await recorder.startScreenCapture();
 
-            const response = await fetch('/api/render', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ timeline })
-            });
+            setIsRendering(true);
+            setDownloadUrl(null);
+            setProgress(0);
 
-            clearInterval(progressInterval);
-            setProgress(100);
+            // Start Playback
+            playerRef.current.seekTo(0);
+            playerRef.current.play();
 
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.error || "Export failed");
-            }
+            const durationMs = (timeline.durationFrames / timeline.fps) * 1000;
+            const startTime = Date.now();
 
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            setDownloadUrl(url);
+            const interval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const p = Math.min(99, (elapsed / durationMs) * 100);
+                setProgress(p);
+
+                if (elapsed >= durationMs) {
+                    clearInterval(interval);
+                    finishRecording();
+                }
+            }, 100);
+
+            const finishRecording = async () => {
+                playerRef.current.pause();
+                const blob = await recorder.stop();
+                const url = window.URL.createObjectURL(blob);
+                setDownloadUrl(url);
+                setIsRendering(false);
+                setProgress(100);
+            };
 
         } catch (e: any) {
             console.error(e);
-            alert("Export failed: " + e.message);
-            setProgress(0);
-        } finally {
             setIsRendering(false);
         }
     };
