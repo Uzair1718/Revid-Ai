@@ -1,0 +1,32 @@
+- [x] **Project Initialization**
+    - [x] Archive legacy Motionity code
+    - [x] Initialize Next.js 15 project
+    - [x] Install Remotion, Zustand, Lucide
+- [x] **Core Architecture (Master Prompt)**
+    - [x] **Data Model**: Update `timeline.ts` to exact User Schema.
+    - [x] **Store**: Implement Script -> Timeline derivation logic.
+    - [x] **Gemini Client**: Setup `google-generative-ai` client.
+- [/] **UI Implementation (Motionity Mapping)**
+    - [x] Global Dark Theme
+    - [x] **Left Panel**: Script Editor & Layers
+    - [x] **Center**: Remotion Player
+    - [x] **Right**: Inspector for Timeline Properties
+    - [x] **Bottom**: Visual Timeline
+- [x] **Core Architecture (Master Prompt)**
+    - [x] **Data Model**: Update `timeline.ts` to exact User Schema.
+    - [x] **Store**: Implement Script -> Timeline derivation logic.
+    - [x] **Gemini Client**: Setup `google-generative-ai` client.
+- [/] **UI Implementation (Motionity Mapping)**
+    - [x] Global Dark Theme
+    - [x] **Left Panel**: Script Editor & Layers
+    - [x] **Center**: Remotion Player
+    - [x] **Right**: Inspector for Timeline Properties
+    - [x] **Bottom**: Visual Timeline
+- [x] **AI Brain (Gemini)**
+    - [x] Implement command endpoints (`rewrite`, `shorten`, `typewriter`).
+    - [x] Connect UI buttons to AI endpoints.
+- [x] **Fix Build Issues**
+    - [x] Resolve Tailwind/PostCSS configuration error.
+- [ ] **Remotion Engine**
+    - [ ] Implement `Typewriter` component.
+    - [ ] Implement Scene renderer.

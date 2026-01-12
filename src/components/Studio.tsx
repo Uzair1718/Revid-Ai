@@ -1,0 +1,896 @@
+"use client";
+import React, { useState } from 'react';
+import styles from '../styles/Studio.module.css';
+import ScriptEditor from './ScriptEditor';
+import Preview from './Preview';
+
+import AgentPanel from './AgentPanel';
+import ExportPanel from './ExportPanel';
+import { Layers, Box, Type, Music, Settings, Download, Film, Sparkles, LayoutPanelLeft, Play, Search, Upload } from 'lucide-react';
+import { useStore } from '../store/useStore';
+
+const SidebarItem = ({ icon: Icon, id, active, onClick }: { icon: any, id: string, active: boolean, onClick: () => void }) => (
+    <div
+        onClick={onClick}
+        className={`${styles.sidebarItem} ${active ? styles.active : ''} cursor-pointer hover:text-white transition-colors`}
+    >
+        <Icon size={20} />
+    </div>
+);
+
+const Inspector = () => {
+    const { timeline, activeSceneId, updateScene, updateSceneTiming, updateTypewriter, activeVisualObjectId, updateVisualObject } = useStore();
+    const activeScene = timeline.scenes.find(s => s.id === activeSceneId);
+    const activeObject = timeline.visualObjects?.find(o => o.id === activeVisualObjectId);
+
+    // Render Inspector for Visual Object
+    if (activeVisualObjectId && activeObject) {
+        return (
+            <div className="flex flex-col h-full">
+                <div className="panel-header text-yellow-500">
+                    Object Properties
+                </div>
+                <div className="p-4 text-secondary-text text-sm overflow-y-auto">
+                    <div className="mb-4 text-center">
+                        <img src={activeObject.file} className="h-16 mx-auto mb-2 invert opacity-50" />
+                        <div className="text-xs text-center text-gray-500">{activeObject.file.split('/').pop()}</div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Position X (%)</label>
+                            <input
+                                type="number"
+                                value={activeObject.x}
+                                onChange={(e) => updateVisualObject(activeObject.id, { x: parseFloat(e.target.value) })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Position Y (%)</label>
+                            <input
+                                type="number"
+                                value={activeObject.y}
+                                onChange={(e) => updateVisualObject(activeObject.id, { y: parseFloat(e.target.value) })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Width (%)</label>
+                            <input
+                                type="number"
+                                value={activeObject.width}
+                                onChange={(e) => updateVisualObject(activeObject.id, { width: parseFloat(e.target.value) })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Rotation (deg)</label>
+                            <input
+                                type="number"
+                                value={activeObject.rotation}
+                                onChange={(e) => updateVisualObject(activeObject.id, { rotation: parseFloat(e.target.value) })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="mb-4">
+                        <label className="text-[9px] text-gray-500 block mb-1">Opacity</label>
+                        <input
+                            type="range" min="0" max="1" step="0.1"
+                            value={activeObject.opacity}
+                            onChange={(e) => updateVisualObject(activeObject.id, { opacity: parseFloat(e.target.value) })}
+                            className="w-full h-1 bg-[#222544] rounded-lg appearance-none cursor-pointer accent-yellow-500"
+                        />
+                    </div>
+
+                    <div className="border-t border-[#222544] pt-4">
+                        <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-yellow-200">Timing</label>
+                        <div className="grid grid-cols-2 gap-2">
+                            <div>
+                                <label className="text-[9px] text-gray-500 block mb-1">Start Frame</label>
+                                <input
+                                    type="number"
+                                    value={activeObject.startFrame}
+                                    onChange={(e) => updateVisualObject(activeObject.id, { startFrame: parseInt(e.target.value) })}
+                                    className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-[9px] text-gray-500 block mb-1">Duration</label>
+                                <input
+                                    type="number"
+                                    value={activeObject.durationFrames}
+                                    onChange={(e) => updateVisualObject(activeObject.id, { durationFrames: parseInt(e.target.value) })}
+                                    className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (!activeScene) return (
+        <div className="flex flex-col h-full items-center justify-center text-secondary-text text-sm">
+            <p>No scene selected</p>
+        </div>
+    );
+
+    return (
+        <div className="flex flex-col h-full">
+            <div className="panel-header">
+                Properties
+            </div>
+            <div className="p-4 text-secondary-text text-sm">
+                <div className="mb-6">
+                    <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-green-200">Timing (Seconds)</label>
+                    <div className="grid grid-cols-2 gap-2 mb-2">
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Start</label>
+                            <input
+                                type="number"
+                                value={(activeScene.start / 30).toFixed(1)}
+                                onChange={(e) => {
+                                    const val = parseFloat(e.target.value) || 0;
+                                    updateSceneTiming(activeScene.id, val * 30, activeScene.end);
+                                }}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded focus:border-green-500 outline-none"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-[9px] text-gray-500 block mb-1">Duration</label>
+                            <input
+                                type="number"
+                                value={((activeScene.end - activeScene.start) / 30).toFixed(1)}
+                                onChange={(e) => {
+                                    const val = parseFloat(e.target.value) || 1;
+                                    updateSceneTiming(activeScene.id, activeScene.start, activeScene.start + (val * 30));
+                                }}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded focus:border-green-500 outline-none"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="mb-6">
+                    <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-blue-200">Scene Style</label>
+                    <div className="bg-[#070a1b] rounded-lg p-1 flex gap-1 border border-[#222544]">
+                        {(['cinematic', 'typewriter', 'talking-head'] as const).map((style) => (
+                            <button
+                                key={style}
+                                onClick={() => updateScene(activeScene.id, { style })}
+                                className={`flex-1 text-[10px] py-2 rounded transition-all uppercase font-medium ${activeScene.style === style
+                                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50'
+                                    : 'text-gray-400 hover:bg-[#141629] hover:text-white'
+                                    }`}
+                            >
+                                {style.replace('-', ' ')}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="mb-6">
+                    <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-purple-200">Camera</label>
+                    <div className="grid grid-cols-2 gap-2">
+                        {(['static', 'pan', 'zoom'] as const).map((camera) => (
+                            <button
+                                key={camera}
+                                onClick={() => updateScene(activeScene.id, { camera })}
+                                className={`text-[10px] py-1.5 rounded transition-all uppercase border ${activeScene.camera === camera
+                                    ? 'bg-purple-600 text-white border-purple-500'
+                                    : 'bg-[#070a1b] border-[#222544] hover:border-purple-500/50'
+                                    }`}
+                            >
+                                {camera}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="mb-6">
+                    <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-orange-200">Text Animation & Style</label>
+                    <div className="space-y-3">
+                        <select
+                            value={activeScene.textAnimation || 'none'}
+                            onChange={(e) => updateScene(activeScene.id, { textAnimation: e.target.value as any })}
+                            className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded focus:border-orange-500 outline-none uppercase"
+                        >
+                            <option value="none">Animation: None</option>
+                            <option value="fade">Fade In</option>
+                            <option value="slide">Slide Up</option>
+                            <option value="scale">Pop / Scale</option>
+                        </select>
+
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="color"
+                                value={activeScene.textColor || '#ffffff'}
+                                onChange={(e) => updateScene(activeScene.id, { textColor: e.target.value })}
+                                className="w-8 h-8 rounded bg-transparent border-none cursor-pointer"
+                            />
+                            <div className="flex-1">
+                                <label className="text-[9px] text-gray-500 block">Font Size ({(activeScene.fontSize || 100)}px)</label>
+                                <input
+                                    type="range"
+                                    min="40" max="200" step="10"
+                                    value={activeScene.fontSize || 100}
+                                    onChange={(e) => updateScene(activeScene.id, { fontSize: parseInt(e.target.value) })}
+                                    className="w-full accent-orange-500 h-1 bg-[#222544] rounded-lg appearance-none cursor-pointer"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="mb-4">
+                    <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-yellow-200">Background AI</label>
+                    <div className="flex gap-2 mb-2">
+                        <input
+                            placeholder="Describe background..."
+                            className="bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded flex-1 outline-none focus:border-yellow-500"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    // Trigger generation
+                                }
+                            }}
+                            id={`bg-prompt-${activeScene.id}`}
+                        />
+                        <button
+                            onClick={async () => {
+                                const input = document.getElementById(`bg-prompt-${activeScene.id}`) as HTMLInputElement;
+                                if (!input.value) return;
+
+                                const btn = document.getElementById('gen-btn') as HTMLButtonElement;
+                                const originalText = btn.innerText;
+                                btn.innerText = "Generating...";
+                                btn.disabled = true;
+
+                                try {
+                                    const res = await fetch('/api/media', {
+                                        method: 'POST',
+                                        body: JSON.stringify({ prompt: input.value, type: 'image' })
+                                    });
+                                    const data = await res.json();
+                                    if (data.url) {
+                                        updateScene(activeScene.id, {
+                                            backgroundImage: data.url,
+                                            background: 'image'
+                                        });
+                                    }
+                                } catch (e) {
+                                    console.error(e);
+                                } finally {
+                                    btn.innerText = originalText;
+                                    btn.disabled = false;
+                                }
+                            }}
+                            id="gen-btn"
+                            className="bg-yellow-600/20 text-yellow-500 border border-yellow-600/50 px-3 rounded text-[10px] hover:bg-yellow-600 hover:text-white transition-colors uppercase font-bold"
+                        >
+                            Gen
+                        </button>
+                    </div>
+
+
+                    {activeScene.backgroundImage ? (
+                        <div className="h-24 bg-[#070a1b] rounded-lg border border-[#222544] relative overflow-hidden group">
+                            <img src={activeScene.backgroundImage} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                                onClick={() => updateScene(activeScene.id, { backgroundImage: "", background: 'color' })}
+                            >
+                                <span className="text-[9px] text-red-400 cursor-pointer font-bold">REMOVE</span>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="h-24 bg-[#070a1b] rounded-lg border border-[#222544] border-dashed flex items-center justify-center hover:border-yellow-500 cursor-pointer transition-colors group">
+                            <span className="text-xs group-hover:text-yellow-400">No Image</span>
+                        </div>
+                    )}
+                </div>
+
+                {activeScene.style === 'typewriter' && (
+                    <div className="mb-4 pt-4 border-t border-[#222544]">
+                        <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-green-200">Terminal Settings</label>
+
+                        <div className="mb-3">
+                            <div className="flex justify-between mb-1">
+                                <label className="text-[9px] text-gray-500">Typing Speed</label>
+                                <span className="text-[9px] text-white">{(timeline.typewriter?.speed || 1).toFixed(1)}x</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="0.1"
+                                max="3.0"
+                                step="0.1"
+                                value={timeline.typewriter?.speed || 1}
+                                onChange={(e) => updateTypewriter({ speed: parseFloat(e.target.value) })}
+                                className="w-full accent-green-500 h-1 bg-[#222544] rounded-lg appearance-none cursor-pointer"
+                            />
+                        </div>
+
+                        <div className="flex gap-2">
+                            {(['block', 'line', 'underscore'] as const).map(cursor => (
+                                <button
+                                    key={cursor}
+                                    onClick={() => updateTypewriter({ cursor })}
+                                    className={`flex-1 text-[9px] py-1 rounded border uppercase ${timeline.typewriter?.cursor === cursor
+                                        ? 'bg-green-900/40 text-green-400 border-green-500'
+                                        : 'bg-[#070a1b] border-[#222544] text-gray-500 hover:text-white'
+                                        }`}
+                                >
+                                    {cursor}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const Timeline = () => {
+    const { timeline, activeSceneId, setActiveScene, updateSceneTiming } = useStore();
+    const [dragging, setDragging] = useState<{ id: string, type: 'left' | 'right' | 'move', startX: number, originalStart: number, originalEnd: number } | null>(null);
+
+    const handleMouseMove = (e: React.MouseEvent) => {
+        if (!dragging) return;
+
+        const timelineWidth = (e.currentTarget as HTMLElement).clientWidth;
+        const deltaX = e.clientX - dragging.startX;
+        const deltaFrames = (deltaX / timelineWidth) * timeline.durationFrames; // Approximate, assuming full width = duration
+
+        const scene = timeline.scenes.find(s => s.id === dragging.id);
+        if (!scene) return;
+
+        let newStart = dragging.originalStart;
+        let newEnd = dragging.originalEnd;
+
+        if (dragging.type === 'left') {
+            newStart = Math.max(0, Math.min(dragging.originalStart + deltaFrames, dragging.originalEnd - 30)); // Min 1 sec duration
+        } else if (dragging.type === 'right') {
+            newEnd = Math.min(timeline.durationFrames, Math.max(dragging.originalStart + 30, dragging.originalEnd + deltaFrames));
+        }
+
+        updateSceneTiming(dragging.id, Math.round(newStart), Math.round(newEnd));
+    };
+
+    const handleMouseUp = () => {
+        setDragging(null);
+    };
+
+    return (
+        <div
+            className="flex flex-col h-full bg-[#141629]"
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+        >
+            {/* Time Ruler (Visual Only for now) */}
+            <div className="h-6 border-b border-[#222544] flex items-center px-4 bg-[#141629] text-[10px] text-[#a0a5d0] overflow-hidden select-none">
+                {Array.from({ length: 20 }).map((_, i) => (
+                    <div key={i} className="flex-1 border-l border-[#222544] pl-1">{i * 5}s</div>
+                ))}
+            </div>
+
+            <div className="flex-1 p-2 overflow-y-auto space-y-2 select-none relative">
+                {/* Scene Track */}
+                <div className="h-10 relative w-full bg-[#070a1b] rounded border border-[#222544] overflow-hidden">
+                    {timeline.scenes.map((scene) => (
+                        <div
+                            key={scene.id}
+                            className={`absolute top-0 bottom-0 border-l border-r flex items-center px-2 transition-colors group ${activeSceneId === scene.id
+                                ? 'bg-blue-900/40 border-blue-500 z-10'
+                                : 'bg-[#1a1d35] border-[#222544] hover:bg-[#222544]'
+                                }`}
+                            style={{
+                                left: `${(scene.start / timeline.durationFrames) * 100}%`,
+                                width: `${((scene.end - scene.start) / timeline.durationFrames) * 100}%`
+                            }}
+                            onMouseDown={(e) => {
+                                e.stopPropagation();
+                                setActiveScene(scene.id);
+                            }}
+                        >
+                            {/* Drag Handle Left */}
+                            <div
+                                className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-blue-400/50 z-20"
+                                onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                    setDragging({ id: scene.id, type: 'left', startX: e.clientX, originalStart: scene.start, originalEnd: scene.end });
+                                }}
+                            />
+
+                            <span className={`text-[10px] font-bold truncate select-none pointer-events-none ${activeSceneId === scene.id ? 'text-blue-200' : 'text-gray-500'}`}>
+                                SCENE {scene.id}
+                            </span>
+
+                            {/* Drag Handle Right */}
+                            <div
+                                className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-blue-400/50 z-20"
+                                onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                    setDragging({ id: scene.id, type: 'right', startX: e.clientX, originalStart: scene.start, originalEnd: scene.end });
+                                }}
+                            />
+                        </div>
+                    ))}
+                </div>
+
+            </div>
+
+            {/* Audio Tracks Timeline */}
+            <div className="relative h-8 mt-1 bg-[#1a1d35]/30 rounded overflow-hidden">
+                {timeline.audioTracks.map((track, i) => (
+                    <div
+                        key={track.id}
+                        className="absolute top-1 bottom-1 bg-green-500/20 border border-green-500/50 rounded flex items-center px-2 cursor-pointer hover:bg-green-500/30 transition-colors"
+                        style={{
+                            left: `${(track.startFrame / timeline.durationFrames) * 100}%`,
+                            width: `${((track.durationFrames || 300) / timeline.durationFrames) * 100}%`,
+                            minWidth: '4px'
+                        }}
+                        title={track.file}
+                    >
+                        <Music size={10} className="text-green-400 mr-2 flex-shrink-0" />
+                        <span className="text-[9px] text-green-200 truncate select-none">
+                            {track.file.split('/').pop()}
+                        </span>
+                    </div>
+                ))}
+                {timeline.audioTracks.length === 0 && (
+                    <div className="absolute inset-0 flex items-center justify-center text-[10px] text-gray-600 italic pointer-events-none">
+                        No audio tracks
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default function Studio() {
+    const { activeSidebarTab, setActiveSidebarTab, activeSceneId, setActiveScene, updateScene, updateTypewriter, addAudioTrack, updateAudioTrack, removeAudioTrack, addVisualObject, activeVisualObjectId, setActiveVisualObject, updateVisualObject, removeVisualObject, setDimensions, setDuration, timeline } = useStore();
+
+    return (
+        <div className={styles.container}>
+            {/* Main Sidebar */}
+            <div className={styles.sidebar}>
+                <div className="h-16 flex items-center justify-center border-b border-[#222544] mb-2">
+                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">R</div>
+                </div>
+                <SidebarItem icon={LayoutPanelLeft} id="layers" active={activeSidebarTab === 'layers'} onClick={() => setActiveSidebarTab('layers')} />
+                <SidebarItem icon={Type} id="text" active={activeSidebarTab === 'text'} onClick={() => setActiveSidebarTab('text')} />
+                <SidebarItem icon={Box} id="media" active={activeSidebarTab === 'media'} onClick={() => setActiveSidebarTab('media')} />
+                <SidebarItem icon={Music} id="audio" active={activeSidebarTab === 'audio'} onClick={() => setActiveSidebarTab('audio')} />
+                <div className="h-px bg-[#222544] my-2 mx-4" />
+                <SidebarItem icon={Sparkles} id="agent" active={activeSidebarTab === 'agent'} onClick={() => setActiveSidebarTab('agent')} />
+                <SidebarItem icon={Download} id="export" active={activeSidebarTab === 'export'} onClick={() => setActiveSidebarTab('export')} />
+                <div className="flex-1" />
+                <SidebarItem icon={Settings} id="settings" active={activeSidebarTab === 'settings'} onClick={() => setActiveSidebarTab('settings')} />
+
+                {/* Legacy Features */}
+                <div className="w-8 h-[1px] bg-gray-700 my-2 mx-auto" />
+                <SidebarItem icon={Box} id="shapes" active={activeSidebarTab === 'shapes'} onClick={() => setActiveSidebarTab('shapes')} />
+                <SidebarItem icon={Sparkles} id="emojis" active={activeSidebarTab === 'emojis'} onClick={() => setActiveSidebarTab('emojis')} />
+            </div>
+
+            {/* Left Panel: Content Switches based on Tab */}
+            <div className={styles.leftPanel}>
+                {activeSidebarTab === 'text' && <ScriptEditor />}
+                {activeSidebarTab === 'agent' && <AgentPanel />}
+                {activeSidebarTab === 'export' && <ExportPanel />}
+                {activeSidebarTab === 'layers' && (
+                    <div className="p-4 text-gray-400 text-sm">
+                        <h3 className="text-white font-bold mb-4">Layers</h3>
+
+                        {/* Audio Layer (Global) */}
+                        <div className="mb-4">
+                            <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Audio Track</h4>
+                            {timeline.audioTracks.length === 0 ? (
+                                <p className="text-xs italic opacity-50">No audioTracks</p>
+                            ) : (
+                                <div className="space-y-1">
+                                    {timeline.audioTracks.map((track, i) => (
+                                        <div key={i} className="bg-[#1a1d35] p-2 rounded border border-[#222544] flex items-center justify-between">
+                                            <div className="flex items-center gap-2 overflow-hidden">
+                                                <Music size={10} className="text-green-400" />
+                                                <span className="truncate text-xs">{track.file.split('/').pop() || 'Untitled Track'}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Active Scene Layers */}
+                        {activeSceneId ? (
+                            <div>
+                                <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">Active Scene Layers</h4>
+                                <div className="space-y-2">
+                                    {/* Text Layer */}
+                                    <div className="bg-[#1a1d35] p-2 rounded border border-[#222544] flex items-center gap-2 hover:border-blue-500 cursor-pointer"
+                                        onClick={() => setActiveSidebarTab('text')}>
+                                        <Type size={12} className="text-orange-400" />
+                                        <span className="text-xs">Scene Text ({timeline.words.filter(w => w.startFrame >= (timeline.scenes.find(s => s.id === activeSceneId)?.start || 0) && w.endFrame <= (timeline.scenes.find(s => s.id === activeSceneId)?.end || 0)).length} words)</span>
+                                    </div>
+
+                                    {/* Background Layer */}
+                                    <div className="bg-[#1a1d35] p-2 rounded border border-[#222544] flex items-center gap-2 hover:border-blue-500 cursor-pointer"
+                                        onClick={() => { /* Focus inspector */ }}
+                                    >
+                                        <Box size={12} className="text-blue-400" />
+                                        <span className="text-xs">
+                                            Background: {timeline.scenes.find(s => s.id === activeSceneId)?.background === 'image' ? 'Image' : 'Solid Color'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-xs italic opacity-50">Select a scene to view layers</p>
+                        )}
+                    </div>
+                )}
+                {activeSidebarTab === 'media' && (
+                    <div className="p-4 text-gray-400 text-sm h-full flex flex-col">
+                        <div className="mb-4">
+                            <h3 className="text-white font-bold mb-2">Media Library</h3>
+                            <div className="relative">
+                                <Search size={12} className="absolute left-3 top-2.5 text-gray-500" />
+                                <input
+                                    type="text"
+                                    placeholder="Search Unsplash..."
+                                    className="w-full bg-[#141629] border border-[#222544] rounded-lg pl-8 p-2 text-xs text-white focus:border-blue-500 outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <label className="flex items-center justify-center gap-2 w-full cursor-pointer bg-blue-600/10 hover:bg-blue-600/20 border border-blue-600/30 border-dashed text-blue-400 py-3 rounded-lg text-xs font-bold transition-all mb-4 group">
+                            <Upload size={14} className="group-hover:scale-110 transition-transform" />
+                            <span>Upload Media</span>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        if (activeSceneId) {
+                                            const url = URL.createObjectURL(file);
+                                            updateScene(activeSceneId, { background: 'image', backgroundImage: url });
+                                        } else {
+                                            const confirmFirst = confirm("No scene selected. Apply to the first scene?");
+                                            if (confirmFirst && timeline.scenes.length > 0) {
+                                                const url = URL.createObjectURL(file);
+                                                updateScene(timeline.scenes[0].id, { background: 'image', backgroundImage: url });
+                                                setActiveScene(timeline.scenes[0].id);
+                                            }
+                                        }
+                                    }
+                                }}
+                            />
+                        </label>
+
+                        <div className="flex-1 overflow-y-auto pr-1">
+                            <h4 className="text-[10px] uppercase font-bold text-gray-500 mb-3 tracking-wider">Stock Images</h4>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=400&h=400&fit=crop", name: "Abstract" },
+                                    { url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=400&fit=crop", name: "Space" },
+                                    { url: "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=400&h=400&fit=crop", name: "Nature" },
+                                    { url: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?w=400&h=400&fit=crop", name: "Dark" },
+                                    { url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&h=400&fit=crop", name: "Liquid" },
+                                    { url: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=400&h=400&fit=crop", name: "Cyber" }
+                                ].map((item, i) => (
+                                    <div
+                                        key={i}
+                                        onClick={() => {
+                                            if (activeSceneId) {
+                                                updateScene(activeSceneId, { background: 'image', backgroundImage: item.url });
+                                            } else {
+                                                // If no scene active, hint user or apply to first
+                                                alert("Please select a scene in the timeline first!");
+                                            }
+                                        }}
+                                        className="group relative aspect-square bg-[#1a1d35] rounded-lg overflow-hidden cursor-pointer border border-[#222544] hover:border-blue-500 transition-all"
+                                    >
+                                        <img src={item.url} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                            <span className="text-[10px] text-white font-bold bg-blue-600 px-2 py-1 rounded-full">APPLY</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {activeSidebarTab === 'audio' && (
+                    <div className="p-4 text-gray-400 text-sm">
+                        <h3 className="text-white font-bold mb-4">Audio Stems</h3>
+
+                        <label className="flex items-center justify-center gap-2 w-full cursor-pointer bg-green-600/10 hover:bg-green-600/20 border border-green-600/30 border-dashed text-green-400 py-3 rounded-lg text-xs font-bold transition-all mb-6 group">
+                            <Upload size={14} className="group-hover:scale-110 transition-transform" />
+                            <span>Upload Audio</span>
+                            <input
+                                type="file"
+                                accept="audio/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        const url = URL.createObjectURL(file);
+                                        addAudioTrack({
+                                            id: "", // uuid generated in store
+                                            type: 'music',
+                                            file: url,
+                                            startFrame: 0,
+                                            volume: 0.8,
+                                            durationFrames: 300 // default duration 10s
+                                        });
+                                    }
+                                }}
+                            />
+                        </label>
+
+                        {/* Active Audio Tracks Editor */}
+                        <div className="mb-6 border-b border-[#222544] pb-6">
+                            <h4 className="text-[10px] uppercase font-bold text-gray-500 mb-3 tracking-wider">Active Tracks</h4>
+                            {timeline.audioTracks.length === 0 ? (
+                                <p className="text-xs italic opacity-50">No audio tracks added</p>
+                            ) : (
+                                <div className="space-y-4">
+                                    {timeline.audioTracks.map((track) => (
+                                        <div key={track.id} className="bg-[#141629] p-3 rounded border border-[#222544]">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <div className="flex items-center gap-2 overflow-hidden">
+                                                    <Music size={12} className="text-green-400" />
+                                                    <span className="truncate text-xs text-white">{track.file.split('/').pop()}</span>
+                                                </div>
+                                                <button
+                                                    onClick={() => removeAudioTrack(track.id)}
+                                                    className="text-[9px] text-red-400 hover:text-red-300 font-bold"
+                                                >
+                                                    DEL
+                                                </button>
+                                            </div>
+
+                                            {/* Volume Slider */}
+                                            <div className="mb-2">
+                                                <div className="flex justify-between text-[9px] mb-1">
+                                                    <span>Volume</span>
+                                                    <span>{Math.round((track.volume || 1) * 100)}%</span>
+                                                </div>
+                                                <input
+                                                    type="range" min="0" max="1" step="0.1"
+                                                    value={track.volume ?? 1}
+                                                    onChange={(e) => updateAudioTrack(track.id, { volume: parseFloat(e.target.value) })}
+                                                    className="w-full h-1 bg-[#222544] rounded-lg appearance-none cursor-pointer accent-green-500"
+                                                />
+                                            </div>
+
+                                            {/* Duration Control */}
+                                            <div className="mb-2">
+                                                <label className="text-[9px] block text-gray-500 mb-1">Duration (frames)</label>
+                                                <input
+                                                    type="number"
+                                                    value={track.durationFrames || 300}
+                                                    onChange={(e) => updateAudioTrack(track.id, { durationFrames: parseInt(e.target.value) })}
+                                                    className="w-full bg-[#070a1b] border border-[#222544] text-[9px] text-white p-1 rounded"
+                                                />
+                                            </div>
+
+                                            {/* Fades */}
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label className="text-[9px] block text-gray-500">Fade In (frames)</label>
+                                                    <input
+                                                        type="number"
+                                                        value={track.fadeInFrames || 0}
+                                                        onChange={(e) => updateAudioTrack(track.id, { fadeInFrames: parseInt(e.target.value) })}
+                                                        className="w-full bg-[#070a1b] border border-[#222544] text-[9px] text-white p-1 rounded"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="text-[9px] block text-gray-500">Fade Out</label>
+                                                    <input
+                                                        type="number"
+                                                        value={track.fadeOutFrames || 0}
+                                                        onChange={(e) => updateAudioTrack(track.id, { fadeOutFrames: parseInt(e.target.value) })}
+                                                        className="w-full bg-[#070a1b] border border-[#222544] text-[9px] text-white p-1 rounded"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <h3 className="text-white font-bold mb-4">Stock Library</h3>
+                        <div className="space-y-2">
+                            {[
+                                { name: 'Both of Us', file: '/audio/both-of-us.mp3' },
+                                { name: 'Epic Cinematic', file: '/audio/epic-cinematic-trailer.mp3' },
+                                { name: 'Everything Feels New', file: '/audio/everything-feels-new.mp3' },
+                                { name: 'Inspirational', file: '/audio/inspirational-background.mp3' },
+                                { name: 'Lo-Fi Chill', file: '/audio/lofi.mp3' },
+                                { name: 'Stomping Rock', file: '/audio/stomping-rock.mp3' },
+                                { name: 'Podcast Intro', file: '/audio/the-podcast-intro.mp3' },
+                                { name: 'Tropical Summer', file: '/audio/tropical-summer-music.mp3' }
+                            ].map((track, i) => (
+                                <div
+                                    key={i}
+                                    className="bg-[#1a1d35] p-3 rounded border border-[#222544] flex items-center justify-between cursor-pointer hover:bg-[#222544] group"
+                                    onClick={() => {
+                                        addAudioTrack({
+                                            id: "", // uuid generated in store
+                                            type: 'music',
+                                            file: track.file,
+                                            startFrame: 0,
+                                            volume: 0.8,
+                                            durationFrames: 300 // default duration
+                                        });
+                                        const btn = document.getElementById(`add-audio-${i}`);
+                                        if (btn) {
+                                            const originalText = btn.innerText;
+                                            btn.innerText = "ADDED";
+                                            setTimeout(() => btn.innerText = "", 1000);
+                                        }
+                                    }}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-6 h-6 bg-green-900/50 rounded-full flex items-center justify-center text-green-400">
+                                            <Music size={12} />
+                                        </div>
+                                        <span>{track.name}</span>
+                                    </div>
+                                    <span id={`add-audio-${i}`} className="text-[9px] text-green-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">ADD +</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+                {activeSidebarTab === 'settings' && (
+                    <div className="p-4 text-gray-400 text-sm">
+                        <h3 className="text-white font-bold mb-4">Settings</h3>
+
+                        <div className="mb-6">
+                            <label className="text-[10px] uppercase font-bold text-gray-500 mb-3 tracking-wider block">Resolution & Aspect Ratio</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    onClick={() => setDimensions(1080, 1920)}
+                                    className={`p-3 rounded border flex flex-col items-center gap-2 transition-all ${timeline.width === 1080 && timeline.height === 1920 ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#1a1d35] border-[#222544] hover:border-gray-500'}`}
+                                >
+                                    <div className="w-4 h-7 border-2 border-current rounded-sm" />
+                                    <div className="text-center">
+                                        <div className="text-xs font-bold">Portrait</div>
+                                        <div className="text-[9px] opacity-70">1080x1920 (9:16)</div>
+                                    </div>
+                                </button>
+                                <button
+                                    onClick={() => setDimensions(1920, 1080)}
+                                    className={`p-3 rounded border flex flex-col items-center gap-2 transition-all ${timeline.width === 1920 && timeline.height === 1080 ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#1a1d35] border-[#222544] hover:border-gray-500'}`}
+                                >
+                                    <div className="w-7 h-4 border-2 border-current rounded-sm" />
+                                    <div className="text-center">
+                                        <div className="text-xs font-bold">Landscape</div>
+                                        <div className="text-[9px] opacity-70">1920x1080 (16:9)</div>
+                                    </div>
+                                </button>
+                                <button
+                                    onClick={() => setDimensions(1080, 1080)}
+                                    className={`p-3 rounded border flex flex-col items-center gap-2 transition-all ${timeline.width === 1080 && timeline.height === 1080 ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#1a1d35] border-[#222544] hover:border-gray-500'}`}
+                                >
+                                    <div className="w-5 h-5 border-2 border-current rounded-sm" />
+                                    <div className="text-center">
+                                        <div className="text-xs font-bold">Square</div>
+                                        <div className="text-[9px] opacity-70">1080x1080 (1:1)</div>
+                                    </div>
+                                </button>
+                                <button
+                                    onClick={() => setDimensions(1080, 1350)}
+                                    className={`p-3 rounded border flex flex-col items-center gap-2 transition-all ${timeline.width === 1080 && timeline.height === 1350 ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#1a1d35] border-[#222544] hover:border-gray-500'}`}
+                                >
+                                    <div className="w-5 h-6 border-2 border-current rounded-sm" />
+                                    <div className="text-center">
+                                        <div className="text-xs font-bold">Post</div>
+                                        <div className="text-[9px] opacity-70">1080x1350 (4:5)</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="mb-6">
+                            <label className="text-[10px] uppercase font-bold text-gray-500 mb-3 tracking-wider block">Duration</label>
+                            <div className="flex items-center gap-2 bg-[#1a1d35] border border-[#222544] rounded p-2">
+                                <input
+                                    type="number"
+                                    value={timeline.durationFrames / 30}
+                                    onChange={(e) => setDuration(parseFloat(e.target.value) * 30)}
+                                    className="bg-transparent text-white outline-none w-full text-sm"
+                                />
+                                <span className="text-xs text-gray-500">sec</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {activeSidebarTab === 'shapes' && (
+                    <div className="p-4 text-gray-400 text-sm h-full overflow-y-auto">
+                        <h3 className="text-white font-bold mb-4">Shapes</h3>
+                        <div className="grid grid-cols-3 gap-2">
+                            {['circle', 'square', 'triangle', 'star', 'arrow', 'heart'].map((shape) => (
+                                <div
+                                    key={shape}
+                                    onClick={() => addVisualObject({
+                                        id: "",
+                                        type: 'shape',
+                                        file: `/shapes/${shape}.svg`,
+                                        x: 50, y: 50,
+                                        width: 20, height: 20,
+                                        rotation: 0,
+                                        opacity: 1,
+                                        startFrame: 0,
+                                        durationFrames: 300
+                                    })}
+                                    className="aspect-square bg-[#1a1d35] border border-[#222544] hover:border-blue-500 rounded p-4 flex items-center justify-center cursor-pointer transition-all hover:bg-[#222544]"
+                                >
+                                    <img src={`/shapes/${shape}.svg`} className="w-full h-full object-contain invert" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {activeSidebarTab === 'emojis' && (
+                    <div className="p-4 text-gray-400 text-sm h-full overflow-y-auto">
+                        <h3 className="text-white font-bold mb-4">Emojis</h3>
+                        <div className="grid grid-cols-4 gap-2">
+                            {['laughing', 'crying', 'cool', 'love', 'fire', 'party'].map((emoji) => (
+                                <div
+                                    key={emoji}
+                                    onClick={() => addVisualObject({
+                                        id: "",
+                                        type: 'emoji',
+                                        file: `/emojis/${emoji}.png`,
+                                        x: 50, y: 50,
+                                        width: 10, height: 10,
+                                        rotation: 0,
+                                        opacity: 1,
+                                        startFrame: 0,
+                                        durationFrames: 300
+                                    })}
+                                    className="aspect-square bg-[#1a1d35] border border-[#222544] hover:border-yellow-500 rounded p-2 flex items-center justify-center cursor-pointer transition-all hover:bg-[#222544]"
+                                >
+                                    <img src={`/emojis/${emoji}.png`} className="w-full h-full object-contain" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Center Panel: Preview */}
+            <div className={styles.centerPanel}>
+                <div className="absolute top-4 bg-[#141629] px-3 py-1 rounded-full text-xs text-[#a0a5d0] border border-[#222544] z-10 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                    Preview
+                </div>
+                <Preview />
+            </div>
+
+            {/* Right Panel: Inspector */}
+            <div className={styles.rightPanel}>
+                <Inspector />
+            </div>
+
+            {/* Bottom Panel: Timeline */}
+            <div className={styles.bottomPanel}>
+                <Timeline />
+            </div>
+        </div>
+    );
+}

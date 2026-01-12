@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --panel-back: #141629;
+  --panel-stroke: #222544;
+  --main-back: #070a1b;
+  --main-text-color: #ffffff;
+  --secondary-text-color: #a0a5d0;
+  --input-color: #22233e;
+  --accent-color: #166ef1;
+  --button-hover: #262746;
+  --timeline-track: #1a1d35;
+  --timeline-ruler: #141629;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100%;
+  background: var(--main-back);
+  color: var(--main-text-color);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  /* Make it feel like an app, not a web page */
+}
+
+/* Premium Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--panel-stroke);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary-text-color);
+}
+
+/* Utility classes for glass/panels */
+.panel-header {
+  height: 48px;
+  border-bottom: 1px solid var(--panel-stroke);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary-text-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: var(--panel-back);
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--secondary-text-color);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.icon-btn:hover {
+  background: var(--button-hover);
+  color: var(--main-text-color);
+}
