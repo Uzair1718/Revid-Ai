@@ -17,19 +17,33 @@ const AgentCommand = ({ icon: Icon, label, onClick, disabled }: { icon: any, lab
 );
 
 export default function AgentPanel() {
-    const { isGenerating, setIsGenerating } = useStore();
+    const { timeline, setTimeline, isGenerating, setIsGenerating } = useStore();
     const [prompt, setPrompt] = useState("");
 
     const handleCommand = async (command: string) => {
         setIsGenerating(true);
-        // Placeholder for Gemini API call
-        console.log(`[Agent] Executing: ${command}`);
+        try {
+            const res = await fetch('/api/gemini', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    timeline,
+                    userIntent: command
+                })
+            });
 
-        // Simulation of processing time
-        await new Promise(resolve => setTimeout(resolve, 1500));
+            if (!res.ok) throw new Error("AI request failed");
 
-        setIsGenerating(false);
-        alert(`Agent simulated command: ${command}`);
+            const newTimeline = await res.json();
+            if (newTimeline) {
+                setTimeline(newTimeline);
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Failed to generate content. Please try again.");
+        } finally {
+            setIsGenerating(false);
+        }
     };
 
     return (

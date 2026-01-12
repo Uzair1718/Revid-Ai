@@ -1,5 +1,7 @@
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Audio, Sequence } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, Audio, Sequence, Img } from 'remotion';
 import { TimelineJSON } from '../types/timeline';
+import { AnimatedVisualObject } from './components/AnimatedVisualObject';
+import { EffectsLayer } from './components/EffectsLayer';
 
 export const MainVideo: React.FC<{ timeline: TimelineJSON }> = ({ timeline }) => {
     const frame = useCurrentFrame();
@@ -196,32 +198,20 @@ export const MainVideo: React.FC<{ timeline: TimelineJSON }> = ({ timeline }) =>
                 </Sequence>
             ))}
 
-            {/* Visual Objects Layer (Shapes, Emojis) */}
+            {/* 3. Visual Objects Layer (Shapes, Emojis) */}
             {timeline.visualObjects && timeline.visualObjects.map((obj) => (
                 <Sequence
                     key={obj.id}
                     from={obj.startFrame}
                     durationInFrames={obj.durationFrames}
+                    style={{ zIndex: 30 }} // Higher than text for now (or distinct layer)
                 >
-                    <div style={{
-                        position: 'absolute',
-                        left: `${obj.x}%`,
-                        top: `${obj.y}%`,
-                        width: `${obj.width}%`,
-                        height: `${obj.height}%`,
-                        transform: `rotate(${obj.rotation}deg)`,
-                        opacity: obj.opacity,
-                        zIndex: 20 // Above text
-                    }}>
-                        <img
-                            src={obj.file}
-                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                            alt="visual asset"
-                        />
-                    </div>
+                    <AnimatedVisualObject object={obj} />
                 </Sequence>
             ))}
 
+            {/* 4. Global Effects Layer */}
+            {timeline.globalEffects && <EffectsLayer effects={timeline.globalEffects} />}
         </AbsoluteFill >
     );
 };

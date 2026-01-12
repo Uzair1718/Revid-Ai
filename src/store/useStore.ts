@@ -27,8 +27,8 @@ interface Store {
     setIsGenerating: (isGenerating: boolean) => void;
 
     // UI Panels
-    activeSidebarTab: 'layers' | 'text' | 'media' | 'audio' | 'settings' | 'agent' | 'export' | 'shapes' | 'emojis';
-    setActiveSidebarTab: (tab: 'layers' | 'text' | 'media' | 'audio' | 'settings' | 'agent' | 'export' | 'shapes' | 'emojis') => void;
+    activeSidebarTab: 'layers' | 'text' | 'media' | 'audio' | 'settings' | 'agent' | 'export' | 'shapes' | 'emojis' | 'subtitles' | 'effects';
+    setActiveSidebarTab: (tab: 'layers' | 'text' | 'media' | 'audio' | 'settings' | 'agent' | 'export' | 'shapes' | 'emojis' | 'subtitles' | 'effects') => void;
 
     activeVisualObjectId: string | null;
     setActiveVisualObject: (id: string | null) => void;
@@ -43,6 +43,8 @@ interface Store {
     addVisualObject: (object: VisualObject) => void;
     updateVisualObject: (id: string, updates: Partial<VisualObject>) => void;
     removeVisualObject: (id: string) => void;
+
+    updateGlobalEffect: (type: string, updates: Partial<any>) => void;
 }
 
 const initialTimeline: TimelineJSON = {
@@ -69,6 +71,11 @@ const initialTimeline: TimelineJSON = {
     ],
     audioTracks: [],
     visualObjects: [],
+    globalEffects: [
+        { id: 'grain', type: 'grain', intensity: 0.0, enabled: false },
+        { id: 'vignette', type: 'vignette', intensity: 0.0, enabled: false },
+        { id: 'chromatic', type: 'chromatic-aberration', intensity: 0.0, enabled: false }
+    ],
     typewriter: {
         enabled: true,
         cursor: "block",
@@ -169,6 +176,15 @@ export const useStore = create<Store>((set) => ({
         timeline: {
             ...state.timeline,
             visualObjects: (state.timeline.visualObjects || []).filter(o => o.id !== id)
+        }
+    })),
+
+    updateGlobalEffect: (type: string, updates: Partial<any>) => set((state) => ({
+        timeline: {
+            ...state.timeline,
+            globalEffects: state.timeline.globalEffects.map(effect =>
+                effect.type === type ? { ...effect, ...updates } : effect
+            )
         }
     })),
 

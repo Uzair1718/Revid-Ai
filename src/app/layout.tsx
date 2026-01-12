@@ -1,12 +1,25 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google"; // Using Inter for premium feel
+import { Inter, Playfair_Display, Outfit } from "next/font/google"; // Using Outfit as display font proxy
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const playfair = Playfair_Display({
+  variable: "--font-serif",
+  subsets: ["latin"],
+});
+
+const outfit = Outfit({
+  variable: "--font-display",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
-  title: "REVID AI Studio",
-  description: "Autonomous video editor powered by Gemini and Remotion",
+  title: "REVID | AI Motion Studio",
+  description: "Cinematic AI Video Editor",
 };
 
 export default function RootLayout({
@@ -16,7 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={inter.variable}>
+      <body
+        className={`${inter.variable} ${playfair.variable} ${outfit.variable} antialiased bg-black text-white`}
+      >
         {children}
       </body>
     </html>

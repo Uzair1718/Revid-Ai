@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import styles from '../styles/Studio.module.css';
 import ScriptEditor from './ScriptEditor';
-import Preview from './Preview';
+import InteractiveCanvas from './canvas/InteractiveCanvas';
 
 import AgentPanel from './AgentPanel';
 import ExportPanel from './ExportPanel';
@@ -98,7 +98,7 @@ const Inspector = () => {
                                 />
                             </div>
                             <div>
-                                <label className="text-[9px] text-gray-500 block mb-1">Duration</label>
+                                <label className="text-[9px] text-gray-500 block mb-1">Duration (frames)</label>
                                 <input
                                     type="number"
                                     value={activeObject.durationFrames}
@@ -106,6 +106,73 @@ const Inspector = () => {
                                     className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
                                 />
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Animation Controls */}
+                    <div className="border-t border-[#222544] pt-4 mt-4">
+                        <label className="block text-[10px] uppercase font-bold tracking-wider mb-3 text-blue-400">Animations</label>
+
+                        <div className="mb-3">
+                            <label className="text-[9px] text-gray-500 block mb-1">Enter Animation</label>
+                            <select
+                                value={activeObject.enterAnimation?.type || 'none'}
+                                onChange={(e) => updateVisualObject(activeObject.id, {
+                                    enterAnimation: {
+                                        type: e.target.value as any,
+                                        duration: 30,
+                                        delay: 0,
+                                        easing: 'ease-out'
+                                    }
+                                })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            >
+                                <option value="none">None</option>
+                                <option value="fade">Fade In</option>
+                                <option value="slide">Slide Up</option>
+                                <option value="scale">Scale Up</option>
+                                <option value="bounce">Bounce</option>
+                            </select>
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="text-[9px] text-gray-500 block mb-1">Loop Animation</label>
+                            <select
+                                value={activeObject.loopAnimation?.type || 'none'}
+                                onChange={(e) => updateVisualObject(activeObject.id, {
+                                    loopAnimation: {
+                                        type: e.target.value as any,
+                                        duration: 60,
+                                        delay: 0,
+                                        easing: 'linear'
+                                    }
+                                })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            >
+                                <option value="none">None</option>
+                                <option value="pulse">Pulse</option>
+                                <option value="shake">Shake</option>
+                            </select>
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="text-[9px] text-gray-500 block mb-1">Exit Animation</label>
+                            <select
+                                value={activeObject.exitAnimation?.type || 'none'}
+                                onChange={(e) => updateVisualObject(activeObject.id, {
+                                    exitAnimation: {
+                                        type: e.target.value as any,
+                                        duration: 30,
+                                        delay: 0,
+                                        easing: 'ease-in'
+                                    }
+                                })}
+                                className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                            >
+                                <option value="none">None</option>
+                                <option value="fade">Fade Out</option>
+                                <option value="scale">Scale Down</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -453,7 +520,7 @@ const Timeline = () => {
 };
 
 export default function Studio() {
-    const { activeSidebarTab, setActiveSidebarTab, activeSceneId, setActiveScene, updateScene, updateTypewriter, addAudioTrack, updateAudioTrack, removeAudioTrack, addVisualObject, activeVisualObjectId, setActiveVisualObject, updateVisualObject, removeVisualObject, setDimensions, setDuration, timeline } = useStore();
+    const { activeSidebarTab, setActiveSidebarTab, activeSceneId, setActiveScene, updateScene, updateTypewriter, addAudioTrack, updateAudioTrack, removeAudioTrack, addVisualObject, activeVisualObjectId, setActiveVisualObject, updateVisualObject, removeVisualObject, setDimensions, setDuration, timeline, updateGlobalEffect } = useStore();
 
     return (
         <div className={styles.container}>
@@ -469,7 +536,9 @@ export default function Studio() {
                 <div className="h-px bg-[#222544] my-2 mx-4" />
                 <SidebarItem icon={Sparkles} id="agent" active={activeSidebarTab === 'agent'} onClick={() => setActiveSidebarTab('agent')} />
                 <SidebarItem icon={Download} id="export" active={activeSidebarTab === 'export'} onClick={() => setActiveSidebarTab('export')} />
-                <div className="flex-1" />
+                <SidebarItem icon={Type} id="subtitles" active={activeSidebarTab === 'subtitles'} onClick={() => setActiveSidebarTab('subtitles')} />
+                <SidebarItem icon={Sparkles} id="effects" active={activeSidebarTab === 'effects'} onClick={() => setActiveSidebarTab('effects')} />
+                <div className="flex-grow" />
                 <SidebarItem icon={Settings} id="settings" active={activeSidebarTab === 'settings'} onClick={() => setActiveSidebarTab('settings')} />
 
                 {/* Legacy Features */}
@@ -871,15 +940,152 @@ export default function Studio() {
                         </div>
                     </div>
                 )}
+                {activeSidebarTab === 'subtitles' && (
+                    <div className="p-4 text-gray-400 text-sm h-full overflow-y-auto">
+                        <h3 className="text-white font-bold mb-4 flex items-center gap-2">
+                            <Type size={16} className="text-blue-400" />
+                            Subtitle Settings
+                        </h3>
+
+                        <div className="bg-[#1a1d35] border border-[#222544] rounded p-4 mb-4">
+                            <div className="flex items-center justify-between mb-4">
+                                <label className="font-bold text-white">Enable Typewriter</label>
+                                <input
+                                    type="checkbox"
+                                    checked={timeline.typewriter.enabled}
+                                    onChange={(e) => updateTypewriter({ enabled: e.target.checked })}
+                                    className="accent-blue-500"
+                                />
+                            </div>
+
+                            <div className="mb-4">
+                                <label className="text-[9px] text-gray-500 block mb-1">Cursor Style</label>
+                                <select
+                                    className="w-full bg-[#070a1b] border border-[#222544] text-[10px] text-white p-2 rounded"
+                                    value={timeline.typewriter.cursor}
+                                    onChange={(e) => updateTypewriter({ cursor: e.target.value as any })}
+                                >
+                                    <option value="block">Block █</option>
+                                    <option value="line">Line |</option>
+                                    <option value="underscore">Underscore _</option>
+                                </select>
+                            </div>
+
+                            <div className="mb-4">
+                                <label className="text-[9px] text-gray-500 block mb-1">Typing Speed</label>
+                                <input
+                                    type="range" min="1" max="100"
+                                    value={timeline.typewriter.speed}
+                                    onChange={(e) => updateTypewriter({ speed: parseInt(e.target.value) })}
+                                    className="w-full accent-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="bg-[#1a1d35] border border-[#222544] rounded p-4">
+                            <h4 className="text-[10px] uppercase font-bold text-gray-500 mb-3">Styles</h4>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    className={`p-2 border rounded text-xs ${timeline.typewriter.style === 'cinematic' ? 'bg-blue-900 border-blue-500' : 'border-[#222544] hover:border-gray-500'}`}
+                                    onClick={() => updateTypewriter({ style: 'cinematic' })}
+                                >
+                                    Cinematic
+                                </button>
+                                <button
+                                    className={`p-2 border rounded text-xs ${timeline.typewriter.style === 'terminal' ? 'bg-blue-900 border-blue-500' : 'border-[#222544] hover:border-gray-500'}`}
+                                    onClick={() => updateTypewriter({ style: 'terminal' })}
+                                >
+                                    Terminal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {activeSidebarTab === 'effects' && (
+                    <div className="p-4 text-gray-400 text-sm h-full overflow-y-auto">
+                        <h3 className="text-white font-bold mb-4 flex items-center gap-2">
+                            <Sparkles size={16} className="text-purple-400" />
+                            Visual Effects
+                        </h3>
+
+                        {/* Film Grain */}
+                        <div className="bg-[#1a1d35] border border-[#222544] rounded p-4 mb-4">
+                            <div className="flex items-center justify-between mb-2">
+                                <label className="font-bold text-white">Film Grain</label>
+                                <input
+                                    type="checkbox"
+                                    checked={timeline.globalEffects?.find(e => e.type === 'grain')?.enabled || false}
+                                    onChange={(e) => updateGlobalEffect('grain', { enabled: e.target.checked })}
+                                    className="accent-purple-500"
+                                />
+                            </div>
+                            <div className="text-xs mb-2">Adds cinematic noise texture</div>
+                            {timeline.globalEffects?.find(e => e.type === 'grain')?.enabled && (
+                                <input
+                                    type="range" min="0" max="1" step="0.1"
+                                    value={timeline.globalEffects?.find(e => e.type === 'grain')?.intensity || 0}
+                                    onChange={(e) => updateGlobalEffect('grain', { intensity: parseFloat(e.target.value) })}
+                                    className="w-full accent-purple-500"
+                                />
+                            )}
+                        </div>
+
+                        {/* Vignette */}
+                        <div className="bg-[#1a1d35] border border-[#222544] rounded p-4 mb-4">
+                            <div className="flex items-center justify-between mb-2">
+                                <label className="font-bold text-white">Vignette</label>
+                                <input
+                                    type="checkbox"
+                                    checked={timeline.globalEffects?.find(e => e.type === 'vignette')?.enabled || false}
+                                    onChange={(e) => updateGlobalEffect('vignette', { enabled: e.target.checked })}
+                                    className="accent-purple-500"
+                                />
+                            </div>
+                            <div className="text-xs mb-2">Darkens edges for focus</div>
+                            {timeline.globalEffects?.find(e => e.type === 'vignette')?.enabled && (
+                                <input
+                                    type="range" min="0" max="1" step="0.1"
+                                    value={timeline.globalEffects?.find(e => e.type === 'vignette')?.intensity || 0}
+                                    onChange={(e) => updateGlobalEffect('vignette', { intensity: parseFloat(e.target.value) })}
+                                    className="w-full accent-purple-500"
+                                />
+                            )}
+                        </div>
+
+                        {/* Chromatic Aberration */}
+                        <div className="bg-[#1a1d35] border border-[#222544] rounded p-4 mb-4">
+                            <div className="flex items-center justify-between mb-2">
+                                <label className="font-bold text-white">Chromatic</label>
+                                <input
+                                    type="checkbox"
+                                    checked={timeline.globalEffects?.find(e => e.type === 'chromatic-aberration')?.enabled || false}
+                                    onChange={(e) => updateGlobalEffect('chromatic-aberration', { enabled: e.target.checked })}
+                                    className="accent-purple-500"
+                                />
+                            </div>
+                            <div className="text-xs mb-2">RGB Split / Glitch feel</div>
+                            {timeline.globalEffects?.find(e => e.type === 'chromatic-aberration')?.enabled && (
+                                <input
+                                    type="range" min="0" max="1" step="0.1"
+                                    value={timeline.globalEffects?.find(e => e.type === 'chromatic-aberration')?.intensity || 0}
+                                    onChange={(e) => updateGlobalEffect('chromatic-aberration', { intensity: parseFloat(e.target.value) })}
+                                    className="w-full accent-purple-500"
+                                />
+                            )}
+                        </div>
+
+                    </div>
+                )}
             </div>
 
             {/* Center Panel: Preview */}
             <div className={styles.centerPanel}>
-                <div className="absolute top-4 bg-[#141629] px-3 py-1 rounded-full text-xs text-[#a0a5d0] border border-[#222544] z-10 flex items-center gap-2">
+                <div className="absolute top-4 bg-black/50 backdrop-blur px-3 py-1 rounded-full text-xs text-white border border-white/10 z-10 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                    Preview
+                    Canvas
                 </div>
-                <Preview />
+                <InteractiveCanvas />
             </div>
 
             {/* Right Panel: Inspector */}

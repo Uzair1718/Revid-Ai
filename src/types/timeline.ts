@@ -38,6 +38,18 @@ export interface AudioSegment {
     fadeOutFrames?: number;
 }
 
+export type AnimationType = 'none' | 'fade' | 'slide' | 'scale' | 'rotate' | 'bounce' | 'shake' | 'pulse';
+export type EasingType = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'elastic';
+
+export interface Animation {
+    type: AnimationType;
+    duration: number; // in frames used for the transition
+    delay: number; // in frames
+    easing: EasingType;
+    direction?: 'in' | 'out'; // For entering or exiting
+    params?: Record<string, any>; // generic params like { x: 100 } for slide
+}
+
 export interface VisualObject {
     id: string;
     type: 'shape' | 'emoji' | 'image';
@@ -50,6 +62,19 @@ export interface VisualObject {
     opacity: number; // 0-1
     startFrame: number;
     durationFrames: number;
+    // New Animation Fields
+    enterAnimation?: Animation;
+    exitAnimation?: Animation;
+    loopAnimation?: Animation;
+}
+
+export type EffectType = 'grain' | 'vignette' | 'chromatic-aberration' | 'blur';
+
+export interface Effect {
+    id: string;
+    type: EffectType;
+    intensity: number; // 0 to 1
+    enabled: boolean;
 }
 
 export interface TypewriterSettings {
@@ -70,4 +95,5 @@ export interface TimelineJSON {
     audioTracks: AudioSegment[]; // REVID Compliance: was audio
     visualObjects: VisualObject[]; // Legacy integration
     typewriter: TypewriterSettings;
+    globalEffects: Effect[]; // New Master Effects Layer
 }

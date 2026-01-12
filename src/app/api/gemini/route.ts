@@ -33,28 +33,46 @@ export async function POST(req: Request) {
            - 'words' (text, timing, emotion)
            - 'scenes' (style, camera, background)
            - 'typewriter' settings
+           - 'visualObjects' (overlay images/emojis)
+           - 'globalEffects' (grain, vignette, chromatic-aberration)
+           - 'audioTracks'
+
         3. INTERPRET CREATIVE DIRECTION:
-           - "Make it dramatic" -> Set scene.style='cinematic', scene.camera='zoom'. Add 'audioTracks' with volume envelopes.
-           - "Write a script about Mars" -> REPLACE 'words' with new content about Mars. ESTIMATE timings (approx 0.4s per word).
+           - "Make it cinematic" -> 
+             - Set globalEffects: grain(0.2), vignette(0.4). 
+             - Set scene.style='cinematic'.
+             - Set scene.textAnimation='fade'.
+           - "Make it aggressive / viral" -> 
+             - Set scene.textAnimation='scale'. 
+             - Set visualObjects loopAnimation='shake'.
+             - Set globalEffects: chromatic-aberration(0.3).
            - "Zoom in on 'Hello'" -> Adjust scene.camera to 'zoom' for that duration.
-           - "Make it fast" -> Reduce durationFrames and word spacings.
-           - "Make text red" -> Update scene.textColor='#ff0000'.
         
-        4. SCRIPT GENERATION RULES:
-           - If the user asks to "Write" or "Create" a script, generate new 'words' objects.
-           - Assign estimating 'startFrame' and 'endFrame' for each word.
-           - Example: Word 1 (0-15), Word 2 (15-30)... assuming 30fps.
-           - Ensure the total 'durationFrames' matches the end of the last word.
+        4. DATA STRUCTURES:
+           - VISUAL OBJECTS:
+             {
+               id: "uuid",
+               type: "emoji" | "shape",
+               file: "/emojis/fire.png",
+               x: 50, y: 50, width: 20, height: 20,
+               enterAnimation: { type: "slide" | "fade" | "scale" | "bounce", duration: 30 },
+               loopAnimation: { type: "pulse" | "shake", duration: 60 },
+               exitAnimation: { type: "fade" | "scale", duration: 30 }
+             }
+           - GLOBAL EFFECTS:
+             [
+               { type: "grain", intensity: 0.2, enabled: true },
+               { type: "vignette", intensity: 0.5, enabled: true }
+             ]
 
         5. AUDIO RULES:
-           - You can add 'audioTracks' for background music or SFX.
-           - Use standard keys for 'volume' (0-1), 'fadeInFrames' (30=1s), 'fadeOutFrames'.
-           - 'type' should be 'music' or 'aiVoice'.
+           - Add 'audioTracks' for background music.
+           - Files: '/audio/epic-cinematic-trailer.mp3', '/audio/lofi.mp3', '/audio/stomping-rock.mp3'.
         
         CRITICAL:
-        - Maintain the integrity of the JSON structure.
+        - Maintain valid JSON.
         - Ensure 'words' are sorted by startFrame.
-        - 'audioTracks' replaces the old 'audio' field.
+        - Do not remove existing content unless asked.
         `;
 
         const result = await aiModel.generateContent(systemPrompt);

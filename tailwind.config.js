@@ -6,12 +6,26 @@ module.exports = {
     theme: {
         extend: {
             colors: {
-                background: "var(--background)",
-                foreground: "var(--foreground)",
+                background: "var(--bg-main)",
+                panel: "var(--bg-panel)",
+                accent: "var(--accent-primary)",
+                "accent-secondary": "var(--accent-secondary)",
+                muted: "var(--text-muted)",
             },
             fontFamily: {
-                inter: ['var(--font-inter)'],
+                sans: ['var(--font-sans)'],
+                serif: ['var(--font-serif)'],
+                display: ['var(--font-display)'],
             },
+            boxShadow: {
+                soft: "var(--shadow-soft)",
+                glow: "var(--effect-glow)",
+            },
+            transitionTimingFunction: {
+                soft: "var(--ease-soft)",
+                strong: "var(--ease-strong)",
+                elastic: "var(--ease-elastic)",
+            }
         },
     },
     plugins: [],
